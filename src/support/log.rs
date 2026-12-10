@@ -344,6 +344,10 @@ pub async fn countdown(seconds: u64, label: &str) {
         return;
     }
     if !countdown_visible() {
+        // With no live display there is nothing to draw, but the pause still
+        // has to happen: the faucet needs the gap between two attempts. Going
+        // straight back here made the session retries fire back to back and
+        // got the wallet blocked with a bare request failure.
         wait_seconds(seconds).await;
         return;
     }
