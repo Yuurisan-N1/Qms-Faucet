@@ -63,6 +63,11 @@ impl QmsError {
     }
 }
 
+/// A rejection that came from the faucet carries a failedCode in its body.
+/// Anything that never reached the faucet comes back as a plain network error,
+/// and folding every one of those into "request failed" hid the difference
+/// between a 403, a 407, a timeout and a refused connection. Keep the short
+/// code shape the logs already use, but say which one it actually was.
 fn network_code(message: &str) -> String {
     let raw = message.trim();
     if let Some(pos) = raw.find("status ") {
