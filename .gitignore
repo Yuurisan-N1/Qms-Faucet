@@ -7,3 +7,5 @@ Cargo.lock
 cuda/tests/
 assets/argon2d_vectors.json
 cuda/libqms_cuda.so
+src/net/gate.rs
+src/support/consts.rs
