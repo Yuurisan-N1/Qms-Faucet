@@ -39,7 +39,21 @@ pub async fn start_session(
         }
     }
 
+    if let Some(id) = rsp.get("session").and_then(|v| v.as_str()) {
+        if !id.is_empty() {
+            remember_session(address, id);
+        }
+    }
+
     Ok(rsp)
+}
+
+pub fn remember_session(address: &str, session_id: &str) {
+    let mut state = read_state();
+    if let Some(obj) = state.as_object_mut() {
+        obj.insert(address.to_string(), json!(session_id));
+    }
+    write_state(&state);
 }
 
 pub fn preimage_of(session: &Value) -> QmsResult<Vec<u8>> {
@@ -172,18 +186,26 @@ async fn close_session(session_id: &str, proxy: Option<&Proxy>) -> bool {
 
 async fn live_session_for(address: &str, proxy: Option<&Proxy>) -> Option<String> {
     let http = client::build(proxy).ok()?;
-    let url = format!("{}/api/getFaucetStatus", BASE_URL);
-    let status = client::get_json(&http, &url).await.ok()?;
-    let sessions = status.get("sessions")?.as_array()?;
-    for session in sessions {
-        let target = session.get("target").and_then(|v| v.as_str()).unwrap_or("");
-        if !target.eq_ignore_ascii_case(address) {
-            continue;
-        }
-        let state = session.get("status").and_then(|v| v.as_str()).unwrap_or("");
-        if state == "running" {
-            if let Some(id) = session.get("id").and_then(|v| v.as_str()) {
-                return Some(id.to_string());
+    for path in ["/api/getQueueStatus", "/api/getFaucetStatus"] {
+        let url = format!("{}{}", BASE_URL, path);
+        let status = match client::get_json(&http, &url).await {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        let sessions = match status.get("sessions").and_then(|v| v.as_array()) {
+            Some(rows) => rows,
+            None => continue,
+        };
+        for session in sessions {
+            let target = session.get("target").and_then(|v| v.as_str()).unwrap_or("");
+            if !target.eq_ignore_ascii_case(address) {
+                continue;
+            }
+            let state = session.get("status").and_then(|v| v.as_str()).unwrap_or("");
+            if state == "running" {
+                if let Some(id) = session.get("id").and_then(|v| v.as_str()) {
+                    return Some(id.to_string());
+                }
             }
         }
     }
