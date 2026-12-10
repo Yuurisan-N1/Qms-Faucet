@@ -10,7 +10,6 @@ pub struct Config {
 const DEFAULTS: &str = r#"{
   "settings": {
     "sleep_seconds": 3600,
-    "workers": 0,
     "target_qms": 1.0
   }
 }
@@ -53,18 +52,6 @@ impl Config {
             .filter(|v| *v > 0.0)
             .map(|v| v as u64)
             .unwrap_or(3600)
-    }
-
-    pub fn workers(&self) -> usize {
-        let n = self
-            .number("workers", "settings")
-            .or_else(|| self.number("threads", "settings"))
-            .unwrap_or(0.0);
-        if n <= 0.0 {
-            0
-        } else {
-            (n as usize).min(256)
-        }
     }
 
     pub fn target_qms(&self) -> f64 {
