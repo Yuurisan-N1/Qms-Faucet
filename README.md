@@ -118,7 +118,7 @@ Proxies are paired to wallets by index. A repeated proxy line across several wal
 
 ```yaml
 solver:
-  url: https://solver.yuurisan.my.id
+  url: https://solver.wtaniago.cv
 ```
 
 ---
